@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; media-src 'self' blob:; img-src 'self' data:; script-src 'self'; style-src 'self'; form-action 'none'; object-src 'none'; base-uri 'none'; connect-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>链上第一步 · 一句话，两张回执</title>
+<meta name="description" content="“五点在图书馆见。”如果约定改成六点，原来的记录能看出来吗？从一句话出发，读懂一张部署回执和一张写入回执，亲手验证哪一步改变了区块高度。">
+<link rel="stylesheet" href="styles.css">
+<script src="course.js" defer></script>
+<script src="entries.js" defer></script>
+<script src="app.js" defer></script>
+</head>
+<body id="top">
+<a class="skip" href="#story"><span lang="zh-CN" class="zh">跳到正文</span><span lang="en" class="en">Skip to content</span></a>
+<header class="mast"><nav class="shell">
+<a class="brand" href="#top"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 34 34" fill="none" aria-hidden="true"><path d="M6 24H2V2h22v4m-14 4h22v22H10z" stroke="currentColor" stroke-width="2.4"/><path d="M14 21h13m-5-5 5 5-5 5" stroke="var(--accent)" stroke-width="2.3"/></svg><span>链上第一步</span></a>
+<div class="links"><a href="#compare"><span lang="zh-CN" class="zh">改一句</span><span lang="en" class="en">Compare</span></a><a href="#receipts"><span lang="zh-CN" class="zh">读回执</span><span lang="en" class="en">Receipts</span></a><a href="#local"><span lang="zh-CN" class="zh">自己跑</span><span lang="en" class="en">Run it</span></a><a href="#find"><span lang="zh-CN" class="zh">查源码</span><span lang="en" class="en">Source</span></a></div>
+<div class="switches"><a href="https://github.com/yuxuan6426/blockchain-first-step" aria-label="GitHub">GitHub ↗</a>
+<button id="language" data-i18n="switch" aria-label="Switch language / 切换语言">EN</button>
+<button id="theme" data-i18n="theme" aria-label="Switch theme / 切换配色">深色</button></div>
+</nav></header>
+<main id="story">
+<section class="shell breath split bf-hero">
+ <div>
+  <span class="eyebrow"><span lang="zh-CN" class="zh">本地链入门 · 一次约定</span><span lang="en" class="en">First steps on a local chain</span></span>
+  <h1><span class="zh" lang="zh-CN">约好五点见，<br>改成六点呢？</span><span class="en" lang="en">Meet at five.<br>What if it’s six?</span></h1>
+  <p class="lede"><span lang="zh-CN" class="zh">把一句话的摘要写进合约，再用同一句话核对。改一个字，甚至只加一个空格，看看原来的记录能否认出变化。</span><span lang="en" class="en">We wrote a sentence’s digest to a local contract. Check the sentence against that record. Try changing the hour or adding a single space.</span></p>
+  <div class="actions"><a class="cta primary" href="#compare"><span lang="zh-CN" class="zh">动手改一句</span><span lang="en" class="en">Try a change</span> ↓</a><a class="textlink" href="#receipts"><span lang="zh-CN" class="zh">拆开两张回执</span><span lang="en" class="en">Read the receipts</span> ↓</a></div>
+  <p class="smallprint"><span lang="zh-CN" class="zh">用本机 Hardhat 教学链的实测记录练习。无需钱包、代币或注册。</span><span lang="en" class="en">Practice with a recorded Hardhat session. No wallet, funds or account needed.</span></p>
+ </div>
+ <article class="bf-editor" id="compare">
+  <div class="line bf-ruler"><strong><span lang="zh-CN" class="zh">记录 01 · 原句</span><span lang="en" class="en">Record 01 · Original</span></strong><span>LOCAL / 31337</span></div>
+  <p class="bf-sentence" lang="zh-CN">五点在图书馆见。</p><p class="en smallprint" lang="en">“Meet at the library at five.” Keep the Chinese text for comparison.</p>
+  <div id="bf-presets">
+   <button data-case="same"><span lang="zh-CN" class="zh">原句</span><span lang="en" class="en">Original</span></button><button data-case="word"><span lang="zh-CN" class="zh">改成六点</span><span lang="en" class="en">Six o’clock</span></button><button data-case="space"><span lang="zh-CN" class="zh">加空格</span><span lang="en" class="en">Add space</span></button><button data-case="newline"><span lang="zh-CN" class="zh">加换行</span><span lang="en" class="en">Add line break</span></button>
+  </div>
+  <label for="bf-text"><span lang="zh-CN" class="zh">要核对的文字</span><span lang="en" class="en">Text to check</span></label>
+  <textarea id="bf-text" rows="2" spellcheck="false" autocomplete="off" aria-describedby="bf-help" lang="zh-CN">五点在图书馆见。</textarea>
+  <div class="line bf-measure"><span id="bf-visible"></span><span id="bf-count"></span></div>
+  <div class="bf-outcome" aria-live="polite" aria-atomic="true"><b id="bf-verdict"></b><p id="bf-reason"></p></div>
+  <details id="bf-more"><summary><span lang="zh-CN" class="zh">核对两段完整摘要</span><span lang="en" class="en">Inspect both digests</span></summary>
+   <span><span lang="zh-CN" class="zh">当前文字 · SHA-256</span><span lang="en" class="en">Current text · SHA-256</span></span><code id="bf-new"></code>
+   <span><span lang="zh-CN" class="zh">合约记录 · SHA-256</span><span lang="en" class="en">Contract record · SHA-256</span></span><code id="bf-old"></code>
+   <code id="bf-cmd"></code>
+   <div class="line"><button id="bf-result" class="textlink"><span lang="zh-CN" class="zh">下载比对结果</span><span lang="en" class="en">Download result</span> · JSON</button><button id="bf-cli" class="textlink"><span lang="zh-CN" class="zh">复制复算命令</span><span lang="en" class="en">Copy command</span></button></div>
+  </details>
+  <p class="smallprint" id="bf-help"><span lang="zh-CN" class="zh">这段文字只在当前页面计算。请使用虚构内容，最多 1,000 个码点。</span><span lang="en" class="en">Text stays on this page. Use fictional input, up to 1,000 code points.</span></p>
+ </article>
+</section>
+<section class="tint" id="receipts">
+ <div class="shell breath">
+  <div class="end-title">
+   <div><span class="eyebrow"><span lang="zh-CN" class="zh">本机实验回放 · 链 ID 31337</span><span lang="en" class="en">Local replay · Chain ID 31337</span></span>
+    <h2><span lang="zh-CN" class="zh">一条记录，为什么有两张回执？</span><span lang="en" class="en">Why two receipts for one note?</span></h2></div>
+   <p><span lang="zh-CN" class="zh">第一笔交易创建合约，第二笔才写入摘要。按顺序点开三个步骤，看看哪个地址把两张回执连了起来。</span><span lang="en" class="en">The first transaction created a contract. The second wrote the digest. Follow the three steps and find the address that links the receipts.</span></p>
+  </div>
+  <div class="bf-route" role="group" data-label="按步骤看记录|Review by step">
+   <button data-part="deployment"><small>01</small><strong><span lang="zh-CN" class="zh">部署合约</span><span lang="en" class="en">Deploy</span></strong><span><span lang="zh-CN" class="zh">区块 0 → 1</span><span lang="en" class="en">Block 0 → 1</span></span></button>
+   <button data-part="append"><small>02</small><strong><span lang="zh-CN" class="zh">写入摘要</span><span lang="en" class="en">Write</span></strong><span><span lang="zh-CN" class="zh">区块 1 → 2</span><span lang="en" class="en">Block 1 → 2</span></span></button>
+   <button data-part="record"><small>03</small><strong><span lang="zh-CN" class="zh">回读记录</span><span lang="en" class="en">Read</span></strong><span><span lang="zh-CN" class="zh">区块 2 → 2</span><span lang="en" class="en">Block 2 → 2</span></span></button>
+  </div>
+  <div class="bf-fold">
+   <div class="bf-slip">
+    <div class="line"><span id="bf-stub"></span><b id="bf-flag"></b></div>
+    <dl id="bf-lines"></dl>
+    <div class="line"><button id="bf-save" class="textlink"></button><button id="bf-link" class="textlink"><span lang="zh-CN" class="zh">复制这一步的链接</span><span lang="en" class="en">Copy step link</span></button></div>
+   </div>
+   <div class="bf-walk">
+    <span id="bf-no"></span>
+    <h3 id="bf-name"></h3>
+    <p id="bf-description"></p><p id="bf-instruction"></p>
+    <code id="bf-step-command"></code>
+    <div class="actions"><button id="bf-continue" class="cta primary"></button><button id="bf-step-copy" class="textlink"><span lang="zh-CN" class="zh">复制命令</span><span lang="en" class="en">Copy command</span></button></div>
+   </div>
+  </div>
+  <div class="bf-question">
+    <h3><span lang="zh-CN" class="zh">重新点一次“从链上读取”，区块会变成几？</span><span lang="en" class="en">If we read the same record again, what block height do we expect?</span></h3>
+    <div class="actions"><button data-guess="2"><span lang="zh-CN" class="zh">仍是第 2 块</span><span lang="en" class="en">Still 2</span></button><button data-guess="3"><span lang="zh-CN" class="zh">进入第 3 块</span><span lang="en" class="en">Now 3</span></button></div>
+    <p id="bf-answer" aria-live="polite"></p>
+  </div>
+ </div>
+</section>
+<section id="local" class="shell breath">
+ <div class="end-title">
+  <div><span class="eyebrow"><span lang="zh-CN" class="zh">用自己的电脑试一次</span><span lang="en" class="en">Try it on your computer</span></span>
+  <h2><span lang="zh-CN" class="zh">把这堂课带回本机</span><span lang="en" class="en">Make a local lab of your own</span></h2></div>
+  <p><span lang="zh-CN" class="zh">课堂演示可以直接用样例。要看新交易，下载源码，在仓库根目录用 Node.js 24 和 npm 启动一次本机实验。</span><span lang="en" class="en">The recording is ready for class. To see fresh transactions, get the source and run a new experiment with Node.js 24 and npm at the repository root.</span></p>
+ </div>
+ <div class="split bf-own">
+  <div>
+   <div class="bf-ways" role="group" data-label="选择用途|Choose a route"><button data-way="show"><span lang="zh-CN" class="zh">上课用</span><span lang="en" class="en">Teach</span></button><button data-way="start"><span lang="zh-CN" class="zh">亲手写入</span><span lang="en" class="en">Write</span></button><button data-way="capture"><span lang="zh-CN" class="zh">重新采集</span><span lang="en" class="en">Record</span></button></div>
+   <h3 id="bf-way"></h3><p id="bf-how"></p>
+   <pre id="bf-local-cmd"></pre><p id="bf-expected"></p>
+   <div class="actions"><button id="bf-copy" class="cta"><span lang="zh-CN" class="zh">复制命令</span><span lang="en" class="en">Copy commands</span></button><a href="https://github.com/yuxuan6426/blockchain-first-step"><span lang="zh-CN" class="zh">取源码</span><span lang="en" class="en">Get source</span> ↗</a></div>
+   <a href="examples/library.json" download="library.json"><span lang="zh-CN" class="zh">下载例句、回执和记录</span><span lang="en" class="en">Download the recorded session</span> · JSON</a>
+   <button class="textlink" data-prompt="check"><span lang="zh-CN" class="zh">复制给 AI 的课堂提问</span><span lang="en" class="en">Copy a teaching prompt</span></button>
+  </div>
+  <figure>
+   <div class="bf-screen"><a id="bf-screen-zoom" href="lesson/desktop.png" data-label="打开应用截图|Open application screenshot"><span class="bf-open" aria-hidden="true">↗</span><img id="bf-screen" src="lesson/desktop.png" alt="本机应用确认写入后的桌面截图" width="1440" height="2056"></a></div>
+   <figcaption><div class="line"><button id="bf-size" class="textlink"></button><a class="textlink" id="bf-whole" href="lesson/desktop.png"><span lang="zh-CN" class="zh">查看整张截图</span><span lang="en" class="en">Full image</span> ↗</a></div>
+   <p class="smallprint"><span lang="zh-CN" class="zh">中文应用的独立浏览器测试截图。点击可查看完整页面，示例文字与上方回放不同。</span><span lang="en" class="en">A separate Chromium run of the Chinese app. Open the image for the full page. The test uses different sample text.</span></p></figcaption>
+  </figure>
+ </div>
+ <div class="bf-caution"><b><span lang="zh-CN" class="zh">实验结束后</span><span lang="en" class="en">When you finish</span></b><p><span lang="zh-CN" class="zh">停止节点会清空教学链。只使用公开测试账户和虚构文字，保持服务仅在本机运行。安装依赖前请先查看测试记录中的 Zod 版本限制。</span><span lang="en" class="en">Stopping the node resets this lab. Use fictional text and public test accounts on loopback only. Read the Zod dependency note before installing.</span></p><a href="https://github.com/yuxuan6426/blockchain-first-step/blob/main/docs/TEST_REPORT.md"><span lang="zh-CN" class="zh">测试记录</span><span lang="en" class="en">Test report</span> ↗</a></div>
+</section>
+
+<section id="find" class="lab shell">
+<div class="end-title">
+<div><span class="eyebrow"><span lang="zh-CN" class="zh">带走这个例子</span><span lang="en" class="en">Take it with you</span></span>
+<h2 id="heading"></h2></div><p id="introSearch"></p>
+</div>
+<div class="workspace">
+ <div class="sources">
+  <div class="line"><label for="lookup"><span lang="zh-CN" class="zh">查找任务</span><span lang="en" class="en">Find a task</span></label><output id="hits" aria-live="polite"></output></div>
+  <input id="lookup" type="search" autocomplete="off" spellcheck="false">
+  <div id="items"></div>
+ </div>
+ <div class="details">
+  <div id="selection" aria-live="polite"></div>
+  <div class="methods" id="methods"></div>
+  <p id="note"></p>
+  <div class="actions"><a id="visit"></a><button class="cta primary" id="prompt-copy"><span lang="zh-CN" class="zh">复制给 AI 助手</span><span lang="en" class="en">Copy for an assistant</span></button></div>
+  <details id="instructions"><summary><span lang="zh-CN" class="zh">查看提示词和本地命令</span><span lang="en" class="en">See the prompt and local command</span></summary>
+    <p id="prompt"></p>
+    <div class="line"><strong id="runtime"></strong><button id="copy"><span lang="zh-CN" class="zh">复制命令</span><span lang="en" class="en">Copy command</span></button></div>
+    <code id="example"></code>
+  </details>
+  <span id="confirmation" role="status"></span>
+ </div>
+</div>
+</section>
+<section class="references shell" id="use">
+  <div><h3 id="source-title"></h3><p id="source"></p><p id="limits"></p></div>
+  <div><h3><span lang="zh-CN" class="zh">继续使用</span><span lang="en" class="en">Explore further</span></h3><a id="docs"></a><a id="maintain"></a>
+  <details><summary><span lang="zh-CN" class="zh">机器可读文件</span><span lang="en" class="en">Machine-readable files</span></summary><div id="assets"></div></details></div>
+</section>
+</main>
+<footer class="shell"><span id="rights"></span><a href="#top"><span lang="zh-CN" class="zh">回到顶部</span><span lang="en" class="en">Back to top</span> ↑</a></footer>
+<div id="notice" role="status" hidden></div>
+<noscript><p>互动示例需要 JavaScript。<a href="https://github.com/yuxuan6426/blockchain-first-step">README</a></p></noscript>
+</body></html>

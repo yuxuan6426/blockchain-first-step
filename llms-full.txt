@@ -1,0 +1,84 @@
+# blockchain-first-step
+
+> Change a library meeting from five to six. Can the old record tell? Follow a sentence through two receipts from a local Hardhat session and see which steps changed the block height.
+
+- [Repository](https://github.com/yuxuan6426/blockchain-first-step)
+- [中英文任务指南](https://yuxuan6426.github.io/blockchain-first-step/)
+- [English guide](https://yuxuan6426.github.io/blockchain-first-step/?lang=en)
+- [Instructions](https://raw.githubusercontent.com/yuxuan6426/blockchain-first-step/main/AGENTS.md)
+- [Task metadata](https://yuxuan6426.github.io/blockchain-first-step/agent.json)
+- [Extended context](https://yuxuan6426.github.io/blockchain-first-step/llms-full.txt)
+
+“五点在图书馆见。”如果约定改成六点，原来的记录能看出来吗？从一句话出发，读懂一张部署回执和一张写入回执，亲手验证哪一步改变了区块高度。
+
+Node.js 24 · node scripts/reuse.mjs list · node scripts/reuse.mjs show check
+只用随仓样例。不要接入公网链、钱包或真实资产，不索取私钥。 Use only the included example. Keep public chains, wallets, real funds and private keys out of this exercise.
+
+## check · 原句真的和记录一致吗？ / Does the original sentence match?
+
+[scripts/lesson.mjs](https://github.com/yuxuan6426/blockchain-first-step/blob/main/scripts/lesson.mjs#L15)
+node scripts/reuse.mjs show check
+用随仓例句复算，和第 1 条记录的摘要比较。 Recompute the supplied example and compare it to the first record.
+原句 8 个码点、24 字节，match 为 true。 The original has 8 code points and 24 bytes. match is true.
+
+## space · 看起来一样，为什么没对上？ / What changed at the end of the text?
+
+[server/ledger.mjs](https://github.com/yuxuan6426/blockchain-first-step/blob/main/server/ledger.mjs#L13)
+node scripts/reuse.mjs show space
+尾随空格也属于输入。服务会拒绝全空白的文字。 One final space is part of the input. All-whitespace text is rejected.
+9 个码点、25 字节。末尾多了一个字节，match 为 false。 9 code points and 25 bytes. The extra byte changes the result to false.
+
+## deploy · 合约地址从哪来？ / Where does the contract address come from?
+
+[server/ledger.mjs](https://github.com/yuxuan6426/blockchain-first-step/blob/main/server/ledger.mjs#L192)
+node scripts/reuse.mjs show deploy
+检查部署回执里的 contractAddress、区块号和状态。 Inspect contractAddress, block number and deployment status.
+部署状态 confirmed，在第 1 块收录。 The deployment is confirmed in block 1.
+
+## receipt · 哪张回执对应这次写入？ / Which receipt records the write?
+
+[server/ledger.mjs](https://github.com/yuxuan6426/blockchain-first-step/blob/main/server/ledger.mjs#L210)
+node scripts/reuse.mjs show receipt
+写入回执的接收地址是刚创建的合约。 The write receipt names the new contract as its destination.
+样例第 2 块收录写入，状态 confirmed，Gas 用量 112728。 The write is confirmed in block 2 and used 112728 gas in this recording.
+
+## stored · 合约到底存了什么？ / What is actually stored?
+
+[contracts/FirstProof.sol](https://github.com/yuxuan6426/blockchain-first-step/blob/main/contracts/FirstProof.sol#L8)
+node scripts/reuse.mjs show stored
+按合约结构与服务响应逐字段核对。 Compare the contract fields with the extra receipt information in the API result.
+合约存摘要、发送者、时间。服务合并了回执数据。 Record holds the digest, sender and time. The service adds receipt fields.
+
+## read · 回读会增加区块吗？ / Does a read add a block?
+
+[contracts/FirstProof.sol](https://github.com/yuxuan6426/blockchain-first-step/blob/main/contracts/FirstProof.sol#L26)
+node scripts/reuse.mjs show read
+在本次记录中，回读前后高度相同。 The recording shows the same height before and after the read.
+初始 0，部署 1，写入 2，回读仍为 2。 Start at 0, deploy at 1, append at 2 and read at 2.
+
+## retry · 连点两次会重复写入吗？ / What happens if I click twice?
+
+[server/ledger.mjs](https://github.com/yuxuan6426/blockchain-first-step/blob/main/server/ledger.mjs#L222)
+node scripts/reuse.mjs show retry
+同一服务会话中按请求标识和摘要复用结果。 The same API session associates a request key with a digest and its result.
+相同输入复用结果。相同标识改内容会冲突。重置后不能依赖之前的缓存。 Identical requests share the result. Conflicting text is refused. Resetting clears the earlier cache.
+
+## reset · 节点重启后该看哪条记录？ / Which record remains after a reset?
+
+[public/app.js](https://github.com/yuxuan6426/blockchain-first-step/blob/main/public/app.js#L122)
+node scripts/reuse.mjs show reset
+断线时撤下回执，重置后要重新部署。 Receipts are hidden while disconnected. A fresh chain needs a fresh deployment.
+核对当前合约与记录，再重新回读。 Identify the current deployment and record before checking again.
+
+## replay · 如何在自己的电脑重录？ / How do I record a new session?
+
+[scripts/record-lesson.mjs](https://github.com/yuxuan6426/blockchain-first-step/blob/main/scripts/record-lesson.mjs#L8)
+node scripts/reuse.mjs show replay
+采集程序新建临时本地节点，执行两次相同请求，最后回读并关闭服务。 The recorder creates fresh local services, repeats a request, reads and shuts down.
+相同输入可核对内容摘要及区块高度，区块哈希和时间可能变化。 Compare digest and heights. Block hashes and times can vary.
+
+例句和回执来自一次独立的本地 Hardhat 实验，链 ID 为 31337。网页在浏览器里复算摘要，本机截图来自另一轮界面测试。 The sample sentence and receipts come from a local Hardhat run on chain ID 31337. Your browser computes the comparison. Screenshots show a separate UI test.
+
+摘要吻合只能说明这次比较一致。它无法证明内容属实、身份或法律效力。教学链会重置，示例账户公开，练习只用虚构材料。 Matching digests do not establish truth, identity or legal proof. The lab resets and uses public test accounts. Stick to fictional inputs.
+
+链上第一步 · MIT · 仅限本机教学 Blockchain First Step · MIT · Local practice
