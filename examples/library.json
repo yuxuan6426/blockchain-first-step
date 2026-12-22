@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "network": "hardhat-local",
+  "chainId": 31337,
+  "sentence": "五点在图书馆见。",
+  "contractAddress": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
+  "deployment": {
+    "transactionHash": "0xcaab5a9a66110fba2d758f5f91ea29a73184ea53405f2d9678dcef0c9e32f9d2",
+    "blockNumber": 1,
+    "blockHash": "0x56a54a1748807e39b6d6b27f7736b635b0575607e2309bba9078d7c1080b6397",
+    "gasUsed": "207704",
+    "status": "confirmed",
+    "from": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+    "to": null,
+    "contractAddress": "0x5FbDB2315678afecb367f032d93F642f64180aa3"
+  },
+  "append": {
+    "transactionHash": "0x31dccce3b24b961261695a95f389dc5b254f98266de3c4cee0ed11bc7e000e77",
+    "blockNumber": 2,
+    "blockHash": "0x89094e7851b8fcf1ea87b9ec9d77f844bf3eba338c63516e1818a582c920a6de",
+    "gasUsed": "112728",
+    "status": "confirmed",
+    "from": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+    "to": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
+    "contractAddress": null
+  },
+  "record": {
+    "id": 1,
+    "digest": "0x6f2d1c5346eff09921723029f5b946f01105130234c55d8b3375e3f001e19b68",
+    "author": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+    "timestamp": 1797974455,
+    "transactionHash": "0x31dccce3b24b961261695a95f389dc5b254f98266de3c4cee0ed11bc7e000e77",
+    "blockNumber": 2,
+    "blockHash": "0x89094e7851b8fcf1ea87b9ec9d77f844bf3eba338c63516e1818a582c920a6de",
+    "gasUsed": "112728",
+    "status": "confirmed"
+  },
+  "blocks": {
+    "start": 0,
+    "deploy": 1,
+    "append": 2,
+    "read": 2
+  }
+}

@@ -21,7 +21,13 @@ async function unusedPort() {
   return port;
 }
 function spawnNode(args, extraEnv = {}) {
-  const child = spawn(process.execPath, args, { cwd, env: { ...process.env, HARDHAT_DISABLE_TELEMETRY: 'true', ...extraEnv }, stdio: ['ignore', 'pipe', 'pipe'] });
+  const child = spawn(process.execPath, args, {
+    cwd,
+    env: { ...process.env, HARDHAT_DISABLE_TELEMETRY: 'true', ...extraEnv },
+    stdio:
+      args[0] === 'scripts/start.mjs' ? ['ignore', 'pipe', 'pipe', 'ipc'] : ['ignore', 'pipe', 'pipe'],
+    windowsHide: true,
+  });
   children.add(child);
   // Consume logs without saving the development node's publicly-known keys.
   child.stdout.on('data', () => {});
@@ -30,21 +36,40 @@ function spawnNode(args, extraEnv = {}) {
   return child;
 }
 async function stop(child) {
-  if (!child || child.exitCode !== null) return;
-  child.kill('SIGTERM');
-  await Promise.race([once(child, 'exit'), new Promise((resolve) => setTimeout(() => { child.kill('SIGKILL'); resolve(); }, 2000).unref())]);
+  if (!child || child.exitCode !== null || child.signalCode !== null) return;
+  if (child.connected && process.platform === 'win32') child.send('shutdown');
+  else child.kill('SIGTERM');
+  await Promise.race([
+    once(child, 'exit'),
+    new Promise((resolve) =>
+      setTimeout(() => {
+        child.kill('SIGKILL');
+        resolve();
+      }, 2000).unref(),
+    ),
+  ]);
 }
 async function waitFor(fn, child) {
   let failure;
   for (let n = 0; n < 100; n++) {
-    if (child?.exitCode !== null && child?.exitCode !== undefined) throw new Error(`Child exited with ${child.exitCode}`);
-    try { if (await fn()) return; } catch (error) { failure = error; }
+    if (child?.exitCode !== null && child?.exitCode !== undefined)
+      throw new Error(`Child exited with ${child.exitCode}`);
+    try {
+      if (await fn()) return;
+    } catch (error) {
+      failure = error;
+    }
     await new Promise((resolve) => setTimeout(resolve, 100));
   }
   throw failure || new Error('Local service was not ready within 10 seconds');
 }
 async function rpc(method, params = []) {
-  const response = await fetch(rpcUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }), signal: AbortSignal.timeout(2000) });
+  const response = await fetch(rpcUrl, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
+    signal: AbortSignal.timeout(2000),
+  });
   const data = await response.json();
   if (data.error) throw new Error(data.error.message);
   return data.result;
@@ -59,22 +84,40 @@ async function request(route, body, headers = {}) {
   return { status: response.status, body: await response.json(), headers: response.headers };
 }
 async function startChain() {
-  chain = spawnNode(['node_modules/hardhat/dist/src/cli.js', 'node', '--hostname', '127.0.0.1', '--port', String(chainPort), '--network', 'localDemo']);
+  chain = spawnNode([
+    'node_modules/hardhat/dist/src/cli.js',
+    'node',
+    '--hostname',
+    '127.0.0.1',
+    '--port',
+    String(chainPort),
+    '--network',
+    'localDemo',
+  ]);
   await waitFor(async () => Number(await rpc('eth_chainId')) === 31337, chain);
 }
-before(async () => {
-  appPort = await unusedPort();
-  do { chainPort = await unusedPort(); } while (chainPort === appPort);
-  base = `http://127.0.0.1:${appPort}`;
-  rpcUrl = `http://127.0.0.1:${chainPort}`;
-  await startChain();
-  api = spawnNode(['server/index.mjs'], { APP_PORT: String(appPort), CHAIN_PORT: String(chainPort) });
-  await waitFor(async () => (await request('/api/state')).body.connected, api);
-  const connection = new FetchRequest(rpcUrl);
-  connection.timeout = 2000;
-  provider = new JsonRpcProvider(connection, { chainId: 31337, name: 'test' }, { staticNetwork: true, cacheTimeout: -1, batchMaxCount: 1 });
-  provider.pollingInterval = 100;
-}, { timeout: 30000 });
+before(
+  async () => {
+    appPort = await unusedPort();
+    do {
+      chainPort = await unusedPort();
+    } while (chainPort === appPort);
+    base = `http://127.0.0.1:${appPort}`;
+    rpcUrl = `http://127.0.0.1:${chainPort}`;
+    await startChain();
+    api = spawnNode(['server/index.mjs'], { APP_PORT: String(appPort), CHAIN_PORT: String(chainPort) });
+    await waitFor(async () => (await request('/api/state')).body.connected, api);
+    const connection = new FetchRequest(rpcUrl);
+    connection.timeout = 2000;
+    provider = new JsonRpcProvider(
+      connection,
+      { chainId: 31337, name: 'test' },
+      { staticNetwork: true, cacheTimeout: -1, batchMaxCount: 1 },
+    );
+    provider.pollingInterval = 100;
+  },
+  { timeout: 30000 },
+);
 after(async () => {
   provider?.destroy();
   await Promise.all([...children].map(stop));
@@ -90,7 +133,10 @@ test('initial state connects to a genuine local EVM and rejects records before d
   assert.deepEqual(body.records, []);
   assert.equal(body.balanceEth, '10000.0');
   assert.match(body.account, /^0x[0-9a-fA-F]{40}$/);
-  assert.equal((await request('/api/records', { text: 'hello', idempotencyKey: 'before-deploy' })).status, 409);
+  assert.equal(
+    (await request('/api/records', { text: 'hello', idempotencyKey: 'before-deploy' })).status,
+    409,
+  );
 });
 
 test('concurrent deployment is single-flight and produces real runtime bytecode and mined receipt', async () => {
@@ -143,8 +189,14 @@ test('verification detects tampering, trailing spaces, and Unicode normalization
     assert.equal(result.body.match, false);
     assert.equal(result.body.storedDigest, firstRecord.digest);
   }
-  const accented = await request('/api/records', { text: '\u00e9', idempotencyKey: 'unicode-normalization' });
-  assert.equal((await request('/api/verify', { id: accented.body.record.id, text: 'e\u0301' })).body.match, false);
+  const accented = await request('/api/records', {
+    text: '\u00e9',
+    idempotencyKey: 'unicode-normalization',
+  });
+  assert.equal(
+    (await request('/api/verify', { id: accented.body.record.id, text: 'e\u0301' })).body.match,
+    false,
+  );
 });
 
 test('input limits count Unicode code points; malformed / empty / oversized inputs fail cleanly', async () => {
@@ -154,13 +206,25 @@ test('input limits count Unicode code points; malformed / empty / oversized inpu
     assert.equal(typeof result.body.message, 'string');
     assert.equal('stack' in result.body, false);
   }
-  assert.equal((await request('/api/records', { text: '🧱'.repeat(1000), idempotencyKey: 'unicode-1000-key' })).status, 200);
-  assert.equal((await request('/api/records', { text: '好'.repeat(20000), idempotencyKey: 'too-large-body' })).status, 413);
+  assert.equal(
+    (await request('/api/records', { text: '🧱'.repeat(1000), idempotencyKey: 'unicode-1000-key' }))
+      .status,
+    200,
+  );
+  assert.equal(
+    (await request('/api/records', { text: '好'.repeat(20000), idempotencyKey: 'too-large-body' }))
+      .status,
+    413,
+  );
   assert.equal((await request('/api/records', { text: 'hello', idempotencyKey: 'short' })).status, 400);
   assert.equal((await request('/api/records/0')).status, 400);
   assert.equal((await request('/api/records/9999')).status, 404);
   assert.equal((await request('/api/verify', { id: 'not-a-number', text: 'hello' })).status, 400);
-  const malformed = await fetch(`${base}/api/records`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{' });
+  const malformed = await fetch(`${base}/api/records`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: '{',
+  });
   assert.equal(malformed.status, 400);
 });
 
@@ -187,8 +251,14 @@ test('contract is append-only: different sender can append but cannot overwrite 
   assert.equal((await transaction.wait()).status, 1);
   assert.equal(await contract.recordCount(), count + 1n);
   assert.equal((await contract.getRecord(1)).digest, original.digest);
-  assert.equal((await contract.getRecord(count + 1n)).author, await (await provider.getSigner(1)).getAddress());
-  assert.equal(abi.some((entry) => /update|delete|overwrite|setRecord/i.test(entry.name || '')), false);
+  assert.equal(
+    (await contract.getRecord(count + 1n)).author,
+    await (await provider.getSigner(1)).getAddress(),
+  );
+  assert.equal(
+    abi.some((entry) => /update|delete|overwrite|setRecord/i.test(entry.name || '')),
+    false,
+  );
   await assert.rejects(provider.call({ to: contractAddress, data: '0xffffffff' }));
   await assert.rejects(contract.append(`0x${'00'.repeat(32)}`));
   assert.equal((await request('/api/state')).body.recordCount, Number(count + 1n));
@@ -199,7 +269,14 @@ test('same-origin and local-host security boundaries reject cross-site writes an
   assert.equal(crossOrigin.status, 403);
   assert.equal(crossOrigin.body.error, 'ORIGIN_NOT_ALLOWED');
   const rebindingStatus = await new Promise((resolve, reject) => {
-    const req = http.get(`${base}/api/state`, { headers: { Host: `malicious.example:${appPort}` } }, (response) => { response.resume(); resolve(response.statusCode); });
+    const req = http.get(
+      `${base}/api/state`,
+      { headers: { Host: `malicious.example:${appPort}` } },
+      (response) => {
+        response.resume();
+        resolve(response.statusCode);
+      },
+    );
     req.on('error', reject);
   });
   assert.equal(rebindingStatus, 403);
@@ -211,47 +288,132 @@ test('same-origin and local-host security boundaries reject cross-site writes an
   assert.equal((await request('/api/unknown')).status, 404);
 });
 
-test('chain disconnection reports a recoverable error; fresh chain invalidates stale contract and old request keys', { timeout: 20000 }, async () => {
-  const previous = (await request('/api/state')).body;
-  assert.ok(previous.contractAddress);
-  await stop(chain);
-  const disconnected = await request('/api/state');
-  assert.equal(disconnected.status, 200);
-  assert.equal(disconnected.body.connected, false);
-  assert.equal(disconnected.body.contractAddress, null);
-  assert.equal(disconnected.body.error, 'CHAIN_UNAVAILABLE');
-  assert.equal((await request('/api/deploy', {})).status, 503);
-  assert.equal((await request('/api/records/1')).status, 503);
-  await startChain();
-  const fresh = await request('/api/state');
-  assert.equal(fresh.body.connected, true);
-  assert.equal(fresh.body.contractAddress, null);
-  assert.deepEqual(fresh.body.records, []);
-  assert.equal((await request('/api/records', { text: '重复点击只写入一次', idempotencyKey: 'repeated-click-key' })).status, 409);
-  assert.equal((await request('/api/deploy', {})).status, 200);
-  const next = await request('/api/records', { text: '重复点击只写入一次', idempotencyKey: 'repeated-click-key' });
-  assert.equal(next.status, 200);
-  assert.equal(next.body.record.id, 1);
-});
+test(
+  'chain disconnection reports a recoverable error; fresh chain invalidates stale contract and old request keys',
+  { timeout: 20000 },
+  async () => {
+    const previous = (await request('/api/state')).body;
+    assert.ok(previous.contractAddress);
+    await stop(chain);
+    const disconnected = await request('/api/state');
+    assert.equal(disconnected.status, 200);
+    assert.equal(disconnected.body.connected, false);
+    assert.equal(disconnected.body.contractAddress, null);
+    assert.equal(disconnected.body.error, 'CHAIN_UNAVAILABLE');
+    assert.equal((await request('/api/deploy', {})).status, 503);
+    assert.equal((await request('/api/records/1')).status, 503);
+    await startChain();
+    const fresh = await request('/api/state');
+    assert.equal(fresh.body.connected, true);
+    assert.equal(fresh.body.contractAddress, null);
+    assert.deepEqual(fresh.body.records, []);
+    assert.equal(
+      (
+        await request('/api/records', {
+          text: '重复点击只写入一次',
+          idempotencyKey: 'repeated-click-key',
+        })
+      ).status,
+      409,
+    );
+    assert.equal((await request('/api/deploy', {})).status, 200);
+    const next = await request('/api/records', {
+      text: '重复点击只写入一次',
+      idempotencyKey: 'repeated-click-key',
+    });
+    assert.equal(next.status, 200);
+    assert.equal(next.body.record.id, 1);
+  },
+);
 
-test('npm-start launcher serves static UI and shuts down both local servers together', { timeout: 20000 }, async () => {
-  const otherApp = await unusedPort();
-  let otherChain;
-  do { otherChain = await unusedPort(); } while (otherChain === otherApp);
-  const launcher = spawnNode(['scripts/start.mjs'], { APP_PORT: String(otherApp), CHAIN_PORT: String(otherChain) });
-  const url = `http://127.0.0.1:${otherApp}`;
+test(
+  'npm-start launcher serves static UI and shuts down both local servers together',
+  { timeout: 20000 },
+  async () => {
+    const otherApp = await unusedPort();
+    let otherChain;
+    do {
+      otherChain = await unusedPort();
+    } while (otherChain === otherApp);
+    const launcher = spawnNode(['scripts/start.mjs'], {
+      APP_PORT: String(otherApp),
+      CHAIN_PORT: String(otherChain),
+    });
+    const url = `http://127.0.0.1:${otherApp}`;
+    try {
+      await waitFor(async () => (await (await fetch(`${url}/api/state`)).json()).connected, launcher);
+      const page = await fetch(url);
+      assert.equal(page.status, 200);
+      assert.match(await page.text(), /<!doctype html>/i);
+      for (const file of ['/app.js', '/styles.css'])
+        assert.equal((await fetch(`${url}${file}`)).status, 200);
+      assert.equal((await fetch(`${url}/..%2fpackage.json`)).status, 404);
+      await stop(launcher);
+      assert.equal(launcher.exitCode, 0);
+      await assert.rejects(fetch(`${url}/api/state`));
+      await assert.rejects(fetch(`http://127.0.0.1:${otherChain}`));
+    } finally {
+      await stop(launcher);
+    }
+  },
+);
+
+test('chain-only mode starts a separate teaching node with the web port already in use', async () => {
+  const isolatedPort = await unusedPort();
+  const launcher = spawnNode(['scripts/start.mjs', '--chain-only'], {
+    APP_PORT: String(appPort),
+    CHAIN_PORT: String(isolatedPort),
+  });
   try {
-    await waitFor(async () => (await (await fetch(`${url}/api/state`)).json()).connected, launcher);
-    const page = await fetch(url);
-    assert.equal(page.status, 200);
-    assert.match(await page.text(), /<!doctype html>/i);
-    for (const file of ['/app.js', '/styles.css']) assert.equal((await fetch(`${url}${file}`)).status, 200);
-    assert.equal((await fetch(`${url}/..%2fpackage.json`)).status, 404);
+    const endpoint = 'http://127.0.0.1:' + isolatedPort;
+    await waitFor(async () => {
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_chainId', params: [] }),
+        signal: AbortSignal.timeout(1200),
+      });
+      return Number((await res.json()).result) === 31337;
+    }, launcher);
     await stop(launcher);
     assert.equal(launcher.exitCode, 0);
-    await assert.rejects(fetch(`${url}/api/state`));
-    await assert.rejects(fetch(`http://127.0.0.1:${otherChain}`));
-  } finally { await stop(launcher); }
+    await assert.rejects(fetch(endpoint));
+    assert.equal((await request('/api/state')).body.connected, true);
+  } finally {
+    await stop(launcher);
+  }
+});
+
+test('workers release both local ports after an abrupt launcher exit', { timeout: 25000 }, async () => {
+  const web = await unusedPort();
+  let rpc;
+  do {
+    rpc = await unusedPort();
+  } while (rpc === web);
+  const launcher = spawnNode(['scripts/start.mjs'], { APP_PORT: String(web), CHAIN_PORT: String(rpc) });
+  try {
+    const url = 'http://127.0.0.1:' + web + '/api/state';
+    await waitFor(async () => (await (await fetch(url)).json()).connected, launcher);
+    const exited = once(launcher, 'exit');
+    launcher.kill('SIGKILL');
+    await exited;
+    for (const port of [web, rpc]) {
+      await waitFor(async () => {
+        const listener = net.createServer();
+        listener.listen(port, '127.0.0.1');
+        try {
+          await once(listener, 'listening');
+          return true;
+        } catch {
+          return false;
+        } finally {
+          if (listener.listening) await new Promise((resolve) => listener.close(resolve));
+        }
+      });
+    }
+  } finally {
+    await stop(launcher);
+  }
 });
 
 test('API refuses a local RPC that reports a non-teaching chain id', { timeout: 15000 }, async () => {
@@ -259,7 +421,8 @@ test('API refuses a local RPC that reports a non-teaching chain id', { timeout: 
     const chunks = [];
     for await (const chunk of req) chunks.push(chunk);
     const call = JSON.parse(Buffer.concat(chunks));
-    const result = call.method === 'eth_chainId' ? '0x1' : { clientVersion: 'edr/local', instanceId: 'different' };
+    const result =
+      call.method === 'eth_chainId' ? '0x1' : { clientVersion: 'edr/local', instanceId: 'different' };
     res.setHeader('Content-Type', 'application/json');
     res.end(JSON.stringify({ jsonrpc: '2.0', id: call.id, result }));
   });
@@ -267,14 +430,21 @@ test('API refuses a local RPC that reports a non-teaching chain id', { timeout: 
   await once(wrongRpc, 'listening');
   const wrongPort = wrongRpc.address().port;
   const otherApp = await unusedPort();
-  const unsafeApi = spawnNode(['server/index.mjs'], { APP_PORT: String(otherApp), CHAIN_PORT: String(wrongPort) });
+  const unsafeApi = spawnNode(['server/index.mjs'], {
+    APP_PORT: String(otherApp),
+    CHAIN_PORT: String(wrongPort),
+  });
   const url = `http://127.0.0.1:${otherApp}`;
   try {
     await waitFor(async () => (await fetch(`${url}/api/state`)).ok, unsafeApi);
     const state = await (await fetch(`${url}/api/state`)).json();
     assert.equal(state.connected, false);
     assert.equal(state.error, 'UNSAFE_CHAIN');
-    const deploy = await fetch(`${url}/api/deploy`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+    const deploy = await fetch(`${url}/api/deploy`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: '{}',
+    });
     assert.equal(deploy.status, 503);
     assert.equal((await deploy.json()).error, 'UNSAFE_CHAIN');
   } finally {

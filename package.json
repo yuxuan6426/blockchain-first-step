@@ -10,15 +10,15 @@
   "scripts": {
     "start": "node scripts/start.mjs",
     "start:api": "node server/index.mjs",
-    "chain": "HARDHAT_DISABLE_TELEMETRY=true hardhat node --hostname 127.0.0.1 --port 8545 --network localDemo",
+    "chain": "node scripts/start.mjs --chain-only",
     "test": "npm run test:core && npm run test:ui",
     "test:backend": "node --test tests/backend.test.mjs",
     "test:ui": "node --test tests/ui.test.mjs",
     "test:dom": "node --test tests/dom.test.mjs",
-    "test:core": "npm run test:backend && npm run test:dom"
+    "test:core": "npm run test:backend && npm run test:dom && node --test tests/interaction.test.mjs tests/lesson.test.mjs"
   },
   "dependencies": {
-    "ethers": "6.17.0",
+    "ethers": "6.18.0",
     "hardhat": "3.18.1",
     "solc": "0.8.37"
   },

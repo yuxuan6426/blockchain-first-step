@@ -1,0 +1,20 @@
+{
+  "repository": "yuxuan6426/blockchain-first-step",
+  "homepage": "https://yuxuan6426.github.io/blockchain-first-step/",
+  "description": "中文区块链入门练习。先在浏览器核对一句话，再用本机 Hardhat 部署合约、读回两张真实教学回执。含中英文讲义，免钱包。",
+  "topics": [
+    "blockchain",
+    "ethereum",
+    "evm",
+    "smart-contracts",
+    "solidity",
+    "tutorials",
+    "hardhat",
+    "ethers",
+    "blockchain-education",
+    "learn-by-doing",
+    "local-development",
+    "chinese",
+    "nodejs"
+  ]
+}

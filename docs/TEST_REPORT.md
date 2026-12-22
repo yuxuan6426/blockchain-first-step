@@ -1,85 +1,43 @@
-# 实测记录
+# 链上第一步 · 测试记录
 
-## 结论
+[入门](../README.md) · [English](../README.en.md) · [当前验收摘要](../evidence/current.json) · [课堂样例](../examples/library.json)
 
-- **已通过：11 项真实本地 EVM 后端集成测试**
-- **已通过：1 项 DOM + 真实 EVM 完整教学流程测试，内含 11 个检查点**
-- **已通过：依赖审计，0 个已报告漏洞**
-- **未完成：真实浏览器 E2E、桌面/移动视觉验收、实际页面截图**
+## 2026 年 12 月 22 日 · Windows
 
-这是可运行的本地教学原型，但当前交付**不是完整浏览器验收通过版本**。机器可读证据在 `evidence/`；不能把 DOM 测试当成真实浏览器布局测试。
+本次使用 Node.js 24.16.0、Hardhat 3.18.1、ethers 6.18.0 和 solc 0.8.37。浏览器检查采用预装的 Playwright 1.63.0-alpha-2026-08-31 与 Chromium 153.0.8010.12。仓库锁文件里的 Playwright 是 1.61.1，本次由测试进程通过 `PLAYWRIGHT_MODULE` 显式选用预装运行时。没有安装新的浏览器。
 
-## 环境与真实时间
+按 `npm ci --ignore-scripts` 安装，运行 `npm test`。24 项全部通过。各组数量按 Node 测试用例统计，交互步骤不重复计数。
 
-本次实践日期为 2026-10-02 UTC。`dom-results.json` 的 `runnerClock` 原样保留运行器实际 UTC 时间，不倒填或修饰为历史完成记录。此文档记录本次新建原型的运行，不代表此前已有项目成果。
+| 测试 | 用例数 | 复核内容 |
+|---|---:|---|
+| [后端](../tests/backend.test.mjs) | 13 | 本地节点的部署、追加、回执、读回、重复操作、断线、重启、单独启动节点和父进程退出后的端口释放 |
+| [DOM](../tests/dom.test.mjs) | 1 | 真实本地 EVM 上的 11 个页面逻辑检查点 |
+| [界面边界](../tests/interaction.test.mjs) | 5 | 满长输入、列表换项、延迟返回、断连和记录编号 |
+| [离线讲义](../tests/lesson.test.mjs) | 4 | 单项输出、标准输入、换行与编码、错误退出 |
+| [Chromium](../tests/ui.test.mjs) | 1 | 17 个检查点，含 1440、390、320 像素宽度，键盘复制与手动复制，下载回执，停链、复连及重新部署 |
 
-- Linux 云执行器，Node.js 24.19.0、npm 11.9.0
-- 固定依赖：Hardhat 3.18.1、ethers 6.17.0、solc 0.8.37、jsdom 30.1.1、Playwright 1.61.1
-- 实际启动本地 Hardhat EVM；后端和 DOM 测试用动态空闲端口，只绑定 127.0.0.1
-- 系统 Chromium 存在，但本次执行环境拒绝它所需的 socket；云浏览器访问该本机服务返回 ERR_BLOCKED_BY_CLIENT
-- 没有修改系统安全设置或绕过访问限制；没有用生成的概念图充当截图
-- 未在用户的 Ubuntu / WSL2 实机、Firefox、Safari 或触屏设备上运行
+### 从失败到复测
 
-## 已执行命令
+- 旧启动器在 Windows 测试中被终止时没有返回正常退出码。测试改用明确的关闭消息。另一次测试强制结束启动器，然后实际绑定两个端口，确认两个子服务都已退出。
+- 长度已满时再追加一个标点会使原本有效的文字无法验证。现在替换末尾的完整码点。没有取到新链状态时，旧回执与先前的一致结论一并撤下。
+- 只需要节点时，可在单独的终端使用 `npm run chain`。它使用本机地址与 `CHAIN_PORT`，不会绑定应用端口。一般入门只需 `npm start`。
 
-```bash
-npm run test:core
-npm audit --json
-node --check public/app.js
-node --check tests/ui.test.mjs
-```
+### 怎样复核一次真实写入
 
-`evidence/core-test.txt` 是 test:core 的实际终端结果；`evidence/dom-results.json` 含每项 DOM 检查及一条真实交易证据。`evidence/npm-audit.json` 是实际审计输出。
+1. 运行 `node scripts/lesson.mjs show deployment`。查看创建的合约地址和区块 1。
+2. 运行 `node scripts/lesson.mjs show append`。对照接收地址、状态和区块 2。
+3. 运行 `node scripts/lesson.mjs show record`。用交易哈希将第 1 条记录与区块 2 的回执配对。
+4. 运行 `node scripts/lesson.mjs compare space`。输入末尾多了一个空格，回读对照结果为 `false`，没有发出新交易。
+5. 如需新的实验数据，在安装依赖后运行 `node scripts/lesson.mjs capture`。该命令只使用内置例句和新建的本机临时节点。它输出 JSON，退出后释放节点和网页服务，不覆盖随仓样例。
 
-## 后端 11 项
+两次独立采集都只写入一条记录。两次部署和写入分别消耗 207704 与 112728 Gas，回读前后区块高度都为 2。相同例句的摘要一致，区块哈希有变化。这里的 Gas 是本次环境的用量记录，其他合约或环境的数值可能不同。网页上的本机实验截图来自独立的 UI 测试，与图书馆例句分开采集。
 
-1. 连接实际 EVM；部署前拒绝记录
-2. 多次同时部署只产生一个合约；校验已部署 runtime 字节码与成功回执
-3. UTF-8 原样 SHA-256，实际写入、回读、交易/区块哈希核对；不保留原文
-4. 篡改、尾部空格、Unicode 规范化差异均可检出
-5. 1,000 个 Unicode 码点边界、非法类型、空白、超大请求与非法编码
-6. 12 个并发相同写入请求合并；重复重试相同回执；同 key 不同内容被拒绝
-7. 合约直接调用允许其他账户追加，不允许覆盖已有 ID
-8. 同源/本机 Host 边界，跨站写入与 DNS rebinding 被拒绝
-9. 真实停止和重启节点；旧合约索引与幂等请求清空
-10. npm start 启动页面/节点，静态文件正常，退出时两服务关闭
-11. 错误教学链 ID 被拒绝
+### 范围与剩余依赖提示
 
-## DOM + 真链 11 个检查点
+只测试了本机开发链 ID 31337，浏览器窄屏是调整视口后的 Chromium。没有测试实体手机、其他浏览器或公网链，也没有调用真实钱包。重跑 `npm test` 时，截图、DOM 与浏览器原始结果写到被忽略的 `test-results/`。提交验收摘要前请核查环境、断言与当前版本。
 
-页面 JavaScript 在 jsdom 中执行，fetch 连接实际启动的本地 API，API 调用真实 EVM；未伪造交易回执。
+本次 `npm audit` 记录从 9 项降到 3 项。剩余三项分别标在 zod、Hardhat 和 Hardhat 的 Zod 工具包上，指向同一条 [GHSA-mrhx-c7xc-m3w5 公告](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5)。Hardhat 当前依赖范围要求 Zod 3，已安装 3.25.76。公告修复版为 4.6.6。保留兼容依赖，后续更新时复查版本范围、重新审计并跑通教学流程。仅运行可信的本地项目，不把带测试账户的服务开放到公网。
 
-1. 初始写入禁用、账户来自节点、没有伪造回执
-2. SHA-256 计算不会产生交易
-3. 部署成功更新页面状态与回执
-4. 空白与过长输入不发交易
-5. 双击及同一请求重试只生成一笔真实写交易
-6. 原文回读一致，并显示“不能证明内容真实”
-7. 改一个字使旧结果立即失效，重新回读不一致
-8. 真实停链后取消成功验证，禁用写入
-9. 新链连接后清除旧回执、合约和请求
-10. 新链重新部署、写入、回读验证成功
-11. HTML 字符串以纯文本处理，没有插入危险元素
+## Earlier runs
 
-独立审阅发现的“断链后旧验证结果残留”问题已修复，上述 8–10 项为对应实际回归。
-
-## 浏览器阶段：受阻，不计通过
-
-`npm run test:ui` 的可复现脚本已提供，包含桌面/手机视口、重复点击、非法输入、验证失效、HTTP断连恢复、真实停链重启、控制台错误与截图。
-
-本次运行在浏览器启动时失败，因而这些渲染检查没有执行；没有可交付的实际页面截图。相关错误做了简要结构化记录，不附带内部临时路径或冗长浏览器命令。
-
-在有 Chromium 的 Ubuntu/WSL2 环境中可执行：
-
-```bash
-npm ci
-npx playwright install chromium   # 已有可用Chromium可省略
-npm run test:ui
-npm test
-```
-
-默认优先 `/usr/bin/chromium`，也可显式传 `CHROMIUM_PATH`。运行后 `evidence/` 将生成真实截图与 UI 结果。请先完成这一阶段，再宣称视觉与浏览器兼容性已验证。
-
-## 安全审计说明
-
-npm audit 是已知依赖漏洞数据库检查，不等同于安全审计。安装时发现 solc 的 tmp 依赖存在已知问题，已用 package.json 的 scoped override 锁定 tmp 0.2.7，并重新运行测试及审计。生产部署仍需独立安全设计。
+The original Linux run completed the backend and DOM exercises but could not start a rendered browser. The [original report](https://github.com/yuxuan6426/blockchain-first-step/blob/a317cd8a2cd7b11e58f423e74354480f087b2f28/docs/TEST_REPORT.md) and its original files in [evidence](../evidence/) document that run. Use [current.json](../evidence/current.json) for this edition. The Windows results cover the local node and Chromium at three viewport widths. Real devices and other browsers remain untested.

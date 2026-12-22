@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="194" viewBox="0 0 800 194" role="img" aria-labelledby="t">
+<title id="t">Blockchain First Step · Read a local EVM receipt · 0 → 1 → 2 → 2</title>
+<defs><pattern id="swiss-grid" width="24" height="24" patternUnits="userSpaceOnUse">
+<path d="M24 0H0V24" fill="none" stroke="#162033" stroke-width="1.5"/></pattern></defs>
+<rect width="800" height="194" fill="#0B1120"/>
+<rect x="1" y="1" width="798" height="192" fill="url(#swiss-grid)" stroke="#F8FAFC" stroke-width="1.5"/>
+<g fill="#F8FAFC" font-family="Segoe UI, Microsoft YaHei, Arial, sans-serif">
+<rect x="35" y="32" width="10" height="10" fill="#F97316"/>
+<text x="57" y="44" font-size="17" font-weight="600" fill="#CBD5E1">Read a local EVM receipt</text>
+<text x="32" y="108" font-size="35" font-weight="650">Blockchain First Step</text>
+<text x="35" y="157" fill="#F97316" font-size="18" font-weight="600" font-family="Consolas, Cascadia Code, monospace">0 → 1 → 2 → 2</text>
+</g>
+<path d="M507 25V169" fill="none" stroke="#475569"/>
+<g transform="translate(536 25)" fill="none" stroke="#F8FAFC" stroke-width="2" stroke-linecap="square">
+<g fill="none" stroke="#F8FAFC" stroke-width="2.5"><path d="M12 19h44l15 15v83H12zM56 19v15h15M23 47h35m-35 11h35m-35 11h22M75 66h16M90 32h54v68H90zM166 32h54v68h-54zM144 66h22M101 46h32m-32 12h21m55-12h32m-32 12h21"/></g><g fill="none" stroke="#F97316" stroke-width="3"><path d="M23 96h35M97 80l10 10 19-22M176 80l10 10 19-22M116 100v20h78v-20m-83 7 5-7 5 7"/></g></g>
+</svg>

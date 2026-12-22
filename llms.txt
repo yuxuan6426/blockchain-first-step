@@ -1,0 +1,15 @@
+# blockchain-first-step
+
+> Change a library meeting from five to six. Can the old record tell? Follow a sentence through two receipts from a local Hardhat session and see which steps changed the block height.
+
+- [Repository](https://github.com/yuxuan6426/blockchain-first-step)
+- [中英文任务指南](https://yuxuan6426.github.io/blockchain-first-step/)
+- [English guide](https://yuxuan6426.github.io/blockchain-first-step/?lang=en)
+- [Instructions](https://raw.githubusercontent.com/yuxuan6426/blockchain-first-step/main/AGENTS.md)
+- [Task metadata](https://yuxuan6426.github.io/blockchain-first-step/agent.json)
+- [Extended context](https://yuxuan6426.github.io/blockchain-first-step/llms-full.txt)
+
+“五点在图书馆见。”如果约定改成六点，原来的记录能看出来吗？从一句话出发，读懂一张部署回执和一张写入回执，亲手验证哪一步改变了区块高度。
+
+Node.js 24 · node scripts/reuse.mjs list · node scripts/reuse.mjs show check
+只用随仓样例。不要接入公网链、钱包或真实资产，不索取私钥。 Use only the included example. Keep public chains, wallets, real funds and private keys out of this exercise.
